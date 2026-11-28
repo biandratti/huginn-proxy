@@ -1,6 +1,6 @@
 ---
-title: Quick start
-description: "Full example with all options and latest image, on GitHub."
+title: Quick start with Docker Compose
+description: "Run Huginn Proxy locally with Docker Compose: the examples/ stack with the latest GHCR images, trusted HTTPS, and optional eBPF and telemetry."
 sidebar:
   order: 2
 ---

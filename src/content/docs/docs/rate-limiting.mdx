@@ -23,7 +23,7 @@ Limits live under **`[security.rate_limit]`** (global), **`[domains.security.rat
 
 Per-domain and per-route blocks are **whole-block replaces**: the most specific scope that defines a `rate_limit` block replaces the parent's block entirely. There is no field-level inheritance.
 
-See [`examples/config/rate-limit-example.toml`](https://github.com/biandratti/huginn-proxy/blob/master/examples/config/rate-limit-example.toml) on GitHub for a full file.
+See [`examples/config/compose.toml`](https://github.com/biandratti/huginn-proxy/blob/master/examples/config/compose.toml) on GitHub for a full file with global and per-route `rate_limit` blocks.
 
 ## Strategies
 

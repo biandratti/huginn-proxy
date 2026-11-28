@@ -1,6 +1,6 @@
 ---
-title: Getting started
-description: What Huginn Proxy is and where to go next.
+title: "Getting started with Huginn Proxy"
+description: "What Huginn Proxy is, what you need to run it, its scope and limitations, and where to go next."
 sidebar:
   order: 1
 ---

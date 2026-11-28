@@ -5,7 +5,10 @@ import starlight from '@astrojs/starlight';
 
 const site = 'https://biandratti.github.io';
 const base = '/huginn-proxy';
-const ogImage = `${site}${base}/android-chrome-512x512.png`;
+const ogImage = `${site}${base}/og-image.png`;
+const ogImageAlt = 'Huginn Proxy: passive TLS, HTTP/2, and TCP SYN fingerprints';
+const fontsHref =
+	'https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap';
 
 export default defineConfig({
 	site,
@@ -64,8 +67,14 @@ export default defineConfig({
 					tag: 'link',
 					attrs: {
 						rel: 'stylesheet',
-						href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&display=swap',
+						href: fontsHref,
+						media: 'print',
+						onload: "this.media='all'",
 					},
+				},
+				{
+					tag: 'noscript',
+					content: `<link rel="stylesheet" href="${fontsHref}">`,
 				},
 				{
 					tag: 'link',
@@ -88,7 +97,27 @@ export default defineConfig({
 				},
 				{
 					tag: 'meta',
+					attrs: { property: 'og:image:width', content: '1200' },
+				},
+				{
+					tag: 'meta',
+					attrs: { property: 'og:image:height', content: '630' },
+				},
+				{
+					tag: 'meta',
+					attrs: { property: 'og:image:alt', content: ogImageAlt },
+				},
+				{
+					tag: 'meta',
 					attrs: { name: 'twitter:image', content: ogImage },
+				},
+				{
+					tag: 'meta',
+					attrs: { name: 'twitter:image:alt', content: ogImageAlt },
+				},
+				{
+					tag: 'meta',
+					attrs: { name: 'theme-color', content: '#0d1117' },
 				},
 			],
 			favicon: '/favicon.ico',

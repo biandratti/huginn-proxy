@@ -1,6 +1,10 @@
 {
 	"name": "Huginn Proxy",
 	"short_name": "Huginn",
+	"description": "Open source reverse proxy with passive TLS, HTTP/2, and TCP SYN fingerprints.",
+	"id": "/huginn-proxy/",
+	"start_url": "/huginn-proxy/",
+	"scope": "/huginn-proxy/",
 	"icons": [
 		{
 			"src": "/huginn-proxy/android-chrome-192x192.png",
@@ -13,7 +17,7 @@
 			"type": "image/png"
 		}
 	],
-	"theme_color": "#0b0f14",
-	"background_color": "#0b0f14",
+	"theme_color": "#0d1117",
+	"background_color": "#0d1117",
 	"display": "standalone"
 }

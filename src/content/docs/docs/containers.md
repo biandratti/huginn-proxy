@@ -1,5 +1,5 @@
 ---
-title: Containers
+title: "Containers and Docker Compose"
 description: "Two Docker Compose layouts: full eBPF TCP SYN + TLS + HTTP fingerprints, or TLS + HTTP only."
 sidebar:
   order: 30
@@ -18,7 +18,9 @@ Image names and tags: [Artifacts](/huginn-proxy/docs/artifacts/). Config samples
 
 The Compose examples mount **`./certs`** from `examples/` into the proxy at **`/config/certs`** (read-only). Paths and filenames must match what your config references (the samples expect PEM material such as **`server.crt`** and **`server.key`** under that mount).
 
-Do **not** duplicate certificate recipes here: they drift easily. Follow **[`examples/README.md`](https://github.com/biandratti/huginn-proxy/blob/master/examples/README.md)** on GitHub: create `examples/certs/`, generate certs (OpenSSL self-signed or `mkcert`), permissions, and smoke tests (`curl`, browser). Files should be readable by the container user where the image documents one (often UID **10001**).
+For local runs, **`./examples/setup/certs`** creates `examples/certs/` with `mkcert` (trusted `https://localhost`) and sets the key permissions for you. It does not start any container. `./examples/setup/up` calls it as part of the release stack. See [Quick start](/huginn-proxy/docs/quick-example/) and [`examples/README.md`](https://github.com/biandratti/huginn-proxy/blob/master/examples/README.md).
+
+In production, use real certificates ([TLS](/huginn-proxy/docs/tls/)). The official images run as UID **10001**, so the mounted files must be readable by that user.
 
 ---
 
@@ -43,19 +45,18 @@ Do **not** duplicate certificate recipes here: they drift easily. Follow **[`exa
 
 **Proxy `command` and `environment`:** the first CLI argument is the config path: **`compose.toml`** or **`compose.yaml`** (or any name); TOML vs YAML follows the **file extension**. Typical **`environment`** entries: **`HUGINN_EBPF_PIN_PATH`** (must match the agent), optional **`HUGINN_EBPF_RECONNECT_POLL_SECS`**. Config / PEM hot reload is controlled by **`[reload]`** in the config file (watch defaults to on). Map capacity, capture backend, and the optional SYN rate limiter (`HUGINN_EBPF_SYN_MAP_MAX_ENTRIES`, `HUGINN_EBPF_CAPTURE`, `HUGINN_EBPF_RATE_LIMIT_*`) are set on the **agent**. See [Configuration overview](/huginn-proxy/docs/configuration/#environment-variables) and [eBPF TCP setup](/huginn-proxy/docs/ebpf-setup/#environment-variables). Ensure **`fingerprint.tcp_enabled`** matches this stack.
 
+From the repository root:
+
 ```bash
-git clone https://github.com/biandratti/huginn-proxy.git
-cd huginn-proxy/examples
-# Certs + config: see examples/README.md (TLS section)
-# IPv6 (Linux/macOS): see examples/README.md (Enable IPv6 locally section), then:
+# Pre-built GHCR images: certs, pull, start, health check
+./examples/setup/up --ebpf
 
-# Build from source:
-docker compose -f docker-compose.ebpf.yml up -d --build
-
-# Or pull pre-built GHCR images:
-docker compose -f docker-compose.release-ebpf.yml pull
-docker compose -f docker-compose.release-ebpf.yml up -d
+# Or build from source (create the certs first)
+./examples/setup/certs
+docker compose -f examples/docker-compose.ebpf.yml up --build
 ```
+
+On macOS, build from source with `-f examples/setup/ipv4-ebpf.yml` added. Stop the release stack with `./examples/setup/down`. Details: [Quick start](/huginn-proxy/docs/quick-example/).
 
 Pin **`:latest`** to **`:vX.Y.Z`** on **all** `huginn-proxy*` images from the same release.
 
@@ -77,19 +78,18 @@ Pin **`:latest`** to **`:vX.Y.Z`** on **all** `huginn-proxy*` images from the sa
 
 It mounts config and certs like the eBPF release file. Pass the config via **`command`** (first arg) and/or **`HUGINN_CONFIG_PATH`**; **`.yaml` / `.yml` vs `.toml`** is determined by the path extension. Hot reload: **`[reload]`** in the config file ([Configuration overview](/huginn-proxy/docs/configuration/)). No **`HUGINN_EBPF_*`** vars on the plain image unless you mistakenly mix layouts.
 
+From the repository root:
+
 ```bash
-git clone https://github.com/biandratti/huginn-proxy.git
-cd huginn-proxy/examples
-# Certs + config: see examples/README.md (TLS section)
-# IPv6 (Linux/macOS): see examples/README.md (Enable IPv6 locally section), then:
+# Pre-built GHCR images: certs, pull, start, health check
+./examples/setup/up
 
-# Build from source:
-docker compose -f docker-compose.without-ebpf.yml up -d --build
-
-# Or pull pre-built GHCR images:
-docker compose -f docker-compose.release-without-ebpf.yml pull
-docker compose -f docker-compose.release-without-ebpf.yml up -d
+# Or build from source (create the certs first)
+./examples/setup/certs
+docker compose -f examples/docker-compose.without-ebpf.yml up --build
 ```
+
+On macOS, build from source with `-f examples/setup/ipv4.yml` added. Stop the release stack with `./examples/setup/down`. Details: [Quick start](/huginn-proxy/docs/quick-example/).
 
 ---
 

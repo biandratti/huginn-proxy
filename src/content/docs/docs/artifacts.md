@@ -1,6 +1,6 @@
 ---
-title: Artifacts
-description: Published container images on GHCR and release binaries.
+title: "Release artifacts"
+description: "Published Huginn Proxy container images on GHCR, release binaries, and where to download them."
 sidebar:
   order: 29
 ---

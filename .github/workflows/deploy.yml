@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history so Starlight "Last updated" shows each page's own commit date.
+          fetch-depth: 0
       - name: Install, build, and upload
         uses: withastro/action@v2
         with:

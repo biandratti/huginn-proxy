@@ -1,6 +1,6 @@
 ---
-title: Documentation
-description: Huginn Proxy documentation index.
+title: "Huginn Proxy documentation"
+description: "Documentation for Huginn Proxy, a reverse proxy with passive TLS, HTTP/2 and TCP SYN fingerprints: setup, configuration, and deployment."
 sidebar:
   order: 0
 ---

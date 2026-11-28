@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import '../styles/landing.css';
+import heroImage from '../assets/huginn-proxy.png';
 
 const base = import.meta.env.BASE_URL;
 const docs = `${base}docs/`;
@@ -10,8 +12,29 @@ const root = new URL(base.endsWith('/') ? base : `${base}/`, site);
 const canonical = root.href;
 const title = 'Huginn Proxy · passive TLS, HTTP/2, and TCP fingerprints';
 const description =
-	'Huginn Proxy: 100% open source reverse proxy with passive TLS, HTTP/2, and TCP SYN (eBPF) fingerprints (MIT/Apache, including the signature path).';
-const ogImage = new URL('android-chrome-512x512.png', root).href;
+	'Open source reverse proxy that injects passive TLS (JA4), HTTP/2 (Akamai) and TCP SYN (eBPF) fingerprints as request headers. MIT/Apache-2.0.';
+const ogImage = new URL('og-image.png', root).href;
+const ogImageAlt = 'Huginn Proxy: passive TLS, HTTP/2, and TCP SYN fingerprints';
+const fontsHref =
+	'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap';
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'SoftwareApplication',
+	name: 'Huginn Proxy',
+	description,
+	url: canonical,
+	image: ogImage,
+	applicationCategory: 'DeveloperApplication',
+	operatingSystem: 'Linux',
+	license: [
+		'https://www.apache.org/licenses/LICENSE-2.0',
+		'https://opensource.org/licenses/MIT',
+	],
+	isAccessibleForFree: true,
+	offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+	author: { '@type': 'Person', name: 'Maximiliano Biandratti' },
+	sameAs: ['https://github.com/biandratti/huginn-proxy', 'https://github.com/biandratti/huginn-net'],
+};
 ---
 
 <!doctype html>
@@ -28,20 +51,25 @@ const ogImage = new URL('android-chrome-512x512.png', root).href;
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content={canonical} />
 		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={ogImageAlt} />
 		<meta property="og:site_name" content="Huginn Proxy" />
+		<meta property="og:locale" content="en" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={title} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={ogImage} />
+		<meta name="twitter:image:alt" content={ogImageAlt} />
+		<meta name="theme-color" content="#0d1117" />
 		<link rel="icon" href={`${base}favicon.ico`} sizes="any" />
 		<link rel="apple-touch-icon" sizes="180x180" href={`${base}apple-touch-icon.png`} />
 		<link rel="manifest" href={`${base}site.webmanifest`} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
-			rel="stylesheet"
-		/>
+		<link rel="stylesheet" href={fontsHref} media="print" onload="this.media='all'" />
+		<noscript><link rel="stylesheet" href={fontsHref} /></noscript>
+		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 	</head>
 	<body>
 		<div class="hp-wrap">
@@ -65,7 +93,17 @@ const ogImage = new URL('android-chrome-512x512.png', root).href;
 						</div>
 					</div>
 					<div class="hp-hero-img">
-						<img src={`${base}android-chrome-512x512.png`} alt="Huginn Proxy" width="280" height="280" />
+						<Image
+							src={heroImage}
+							alt="Huginn Proxy raven logo"
+							width={260}
+							height={260}
+							densities={[1, 2]}
+							format="webp"
+							loading="eager"
+							fetchpriority="high"
+							decoding="async"
+						/>
 					</div>
 				</div>
 			</header>

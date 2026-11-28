@@ -1,6 +1,6 @@
 ---
-title: Benchmarks
-description: Fingerprinting overhead and throughput figures.
+title: "Performance benchmarks"
+description: "Fingerprinting overhead and throughput figures for Huginn Proxy, with and without the eBPF TCP SYN agent."
 sidebar:
   order: 11
 ---

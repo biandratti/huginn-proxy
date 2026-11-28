@@ -1,6 +1,6 @@
 ---
-title: How it works
-description: Request path, proxy-only vs proxy+agent, fingerprint timing, trust boundary.
+title: "How Huginn Proxy works"
+description: "Request path with or without the eBPF agent, when each fingerprint is computed, and the trust boundary."
 sidebar:
   order: 3
 ---
