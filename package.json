@@ -3,9 +3,6 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "predev": "node scripts/fetch-release.mjs",
-    "prebuild": "node scripts/fetch-release.mjs",
-    "prestart": "node scripts/fetch-release.mjs",
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
@@ -13,10 +10,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.7",
-    "astro": "^7.4.2",
-    "mermaid": "^12.2.0",
-    "sharp": "^0.35.5"
+    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.13",
+    "mermaid": "^12.4.0",
+    "sharp": "^0.35.6"
   }
 }

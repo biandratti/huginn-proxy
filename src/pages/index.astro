@@ -1,12 +1,5 @@
 ---
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import '../styles/landing.css';
-
-const releasePath = join(process.cwd(), 'src/data/release-version.json');
-const { tag, url } = JSON.parse(readFileSync(releasePath, 'utf8'));
-const releaseTag = typeof tag === 'string' && tag.length > 0 ? tag : 'latest';
-const releaseUrl = typeof url === 'string' && url.length > 0 ? url : undefined;
 
 const base = import.meta.env.BASE_URL;
 const docs = `${base}docs/`;
@@ -55,15 +48,7 @@ const ogImage = new URL('android-chrome-512x512.png', root).href;
 			<header class="hp-hero">
 				<div class="hp-hero-layout">
 					<div class="hp-hero-text">
-						{
-							releaseUrl ? (
-								<a class="hp-badge" href={releaseUrl}>
-									{releaseTag}
-								</a>
-							) : (
-								<span class="hp-badge">{releaseTag}</span>
-							)
-						}
+						<a id="release-badge" class="hp-badge" href={github} hidden></a>
 						<h1 class="hp-title">Huginn Proxy</h1>
 						<p class="hp-tagline">
 							Reverse proxy for the hot path: passive TLS, HTTP/2, and TCP SYN (eBPF) fingerprints, injected as trusted headers. Built to stay fast with fingerprinting on.
@@ -131,5 +116,10 @@ const ogImage = new URL('android-chrome-512x512.png', root).href;
 				</p>
 			</footer>
 		</div>
+		<script>
+			import { showLatestRelease } from '../scripts/latest-release';
+			const badge = document.getElementById('release-badge');
+			if (badge instanceof HTMLAnchorElement) showLatestRelease(badge);
+		</script>
 	</body>
 </html>

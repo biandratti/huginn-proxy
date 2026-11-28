@@ -1,26 +1,17 @@
 ---
 import Default from '@astrojs/starlight/components/SiteTitle.astro';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const releasePath = join(process.cwd(), 'src/data/release-version.json');
-const { tag, url } = JSON.parse(readFileSync(releasePath, 'utf8'));
-const releaseTag = typeof tag === 'string' && tag.length > 0 ? tag : 'latest';
-const releaseUrl = typeof url === 'string' && url.length > 0 ? url : undefined;
 ---
 
 <div class="site-title-row">
 	<Default />
-	{
-		releaseUrl ? (
-			<a class="release-tag" href={releaseUrl}>
-				{releaseTag}
-			</a>
-		) : (
-			<span class="release-tag">{releaseTag}</span>
-		)
-	}
+	<a id="release-tag" class="release-tag" hidden></a>
 </div>
+
+<script>
+	import { showLatestRelease } from '../scripts/latest-release';
+	const tag = document.getElementById('release-tag');
+	if (tag instanceof HTMLAnchorElement) showLatestRelease(tag);
+</script>
 
 <style>
 	.site-title-row {
