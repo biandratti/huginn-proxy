@@ -27,7 +27,7 @@ pub mod gate;
 pub struct SynProbeConnect {
     pub syn_probe: Option<SynProbe>,
     pub watcher: Option<ServiceHandle>,
-    pub gate: Option<huginn_proxy_lib::ReadinessGate>,
+    pub gate: Option<ReadinessGate>,
 }
 
 #[cfg(feature = "ebpf-tcp")]

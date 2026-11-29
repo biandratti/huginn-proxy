@@ -200,7 +200,7 @@ impl EbpfProbe {
         // Random per-load seed so a flood can't target a victim's cells (see `probe::seed`).
         // Only drawn when the limiter is on.
         let bpf_rate_seed: u64 = if rate_limit.enabled() {
-            seed::random_seed()?
+            random_seed()?
         } else {
             0
         };

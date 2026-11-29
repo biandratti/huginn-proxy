@@ -101,7 +101,7 @@ pub struct Sketch {
 // (`PCPU_MIN_UNIT_SIZE` = 32 KiB) or map creation fails at load with `E2BIG`. Enforce it at
 // compile time so growing `SLOTS`/`HASHES` can't silently reintroduce the failure.
 const _: () = assert!(
-    core::mem::size_of::<Sketch>() <= 32 * 1024,
+    size_of::<Sketch>() <= 32 * 1024,
     "Sketch exceeds the BPF per-CPU map value limit (32 KiB); reduce SLOTS or HASHES",
 );
 

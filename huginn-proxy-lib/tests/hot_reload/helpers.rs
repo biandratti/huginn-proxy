@@ -18,12 +18,12 @@ use huginn_proxy_lib::{Metrics, WatchOptions, config::load_from_path};
 /// Grab an ephemeral port then release it so the proxy (or backend) can bind
 /// to it immediately after. There is a small TOCTOU window, acceptable in
 /// unit tests running on loopback.
-pub fn free_port() -> Result<u16, Box<dyn std::error::Error + Send + Sync>> {
+pub(crate) fn free_port() -> Result<u16, Box<dyn std::error::Error + Send + Sync>> {
     let l = std::net::TcpListener::bind("127.0.0.1:0")?;
     Ok(l.local_addr()?.port())
 }
 
-pub async fn spawn_mock_backend(
+pub(crate) async fn spawn_mock_backend(
     identity: &'static str,
 ) -> Result<(SocketAddr, tokio::task::AbortHandle), Box<dyn std::error::Error + Send + Sync>> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
@@ -56,7 +56,7 @@ pub async fn spawn_mock_backend(
     Ok((addr, handle.abort_handle()))
 }
 
-pub fn toml_single_backend(listen_port: u16, backend: SocketAddr) -> String {
+pub(crate) fn toml_single_backend(listen_port: u16, backend: SocketAddr) -> String {
     format!(
         r#"listen = {{ port = {listen_port}, address_v4 = ["127.0.0.1"] }}
 backends = [{{ address = "{backend}" }}]
@@ -68,7 +68,7 @@ routes = [{{ prefix = "/", backend = "{backend}" }}]
     )
 }
 
-pub fn toml_with_routes(
+pub(crate) fn toml_with_routes(
     listen_port: u16,
     backends: &[SocketAddr],
     routes: &[(&str, SocketAddr)],
@@ -89,7 +89,7 @@ pub fn toml_with_routes(
     )
 }
 
-pub fn toml_with_rate_limit(listen_port: u16, backend: SocketAddr) -> String {
+pub(crate) fn toml_with_rate_limit(listen_port: u16, backend: SocketAddr) -> String {
     format!(
         r#"listen = {{ port = {listen_port}, address_v4 = ["127.0.0.1"] }}
 backends = [{{ address = "{backend}" }}]
@@ -107,7 +107,7 @@ window_seconds = 60
     )
 }
 
-pub fn write_toml(
+pub(crate) fn write_toml(
     path: &Path,
     content: &str,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -115,7 +115,7 @@ pub fn write_toml(
     Ok(())
 }
 
-pub async fn spawn_proxy(
+pub(crate) async fn spawn_proxy(
     config_path: &Path,
     watch: bool,
     debounce_secs: u32,
@@ -146,7 +146,7 @@ pub async fn spawn_proxy(
     Ok((listen_addr, handle.abort_handle()))
 }
 
-pub async fn wait_for_ready(
+pub(crate) async fn wait_for_ready(
     addr: SocketAddr,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     tokio::time::timeout(Duration::from_secs(10), async {
@@ -162,7 +162,7 @@ pub async fn wait_for_ready(
     .map_err(|_| format!("proxy at {addr} did not become ready within 10 s").into())
 }
 
-pub async fn http_get(
+pub(crate) async fn http_get(
     addr: SocketAddr,
     path: &str,
 ) -> Result<(u16, Option<String>), Box<dyn std::error::Error + Send + Sync>> {
@@ -182,7 +182,7 @@ pub async fn http_get(
     Ok((status, backend))
 }
 
-pub async fn wait_for_backend(
+pub(crate) async fn wait_for_backend(
     addr: SocketAddr,
     path: &str,
     expected_backend: &str,
@@ -213,7 +213,8 @@ pub async fn wait_for_backend(
 ///
 /// Returns `true` if the signal was delivered successfully.
 #[cfg(unix)]
-pub fn send_sighup() -> bool {
+#[allow(unsafe_code)]
+pub(crate) fn send_sighup() -> bool {
     unsafe extern "C" {
         fn kill(pid: i32, sig: i32) -> i32;
     }

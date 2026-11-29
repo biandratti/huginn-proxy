@@ -1,2 +1,2 @@
-pub mod health_check;
-pub mod load_balance;
+pub(crate) mod health_check;
+pub(crate) mod load_balance;

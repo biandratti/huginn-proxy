@@ -18,9 +18,11 @@ use tokio::signal;
 /// Drain the eBPF log ring buffer when its fd is readable.
 fn spawn_ebpf_log_drain(poller: EbpfLogPoller) {
     tokio::spawn(async move {
-        let mut async_fd = match unsafe {
-            AsyncFd::register_with_interest(poller, Interest::READABLE)
-        } {
+        // SAFETY: `EbpfLogPoller` owns its fd for its whole life and always returns the same one
+        // from `as_raw_fd`, which is what `AsyncFd::register_with_interest` requires.
+        #[allow(unsafe_code)]
+        let registered = unsafe { AsyncFd::register_with_interest(poller, Interest::READABLE) };
+        let mut async_fd = match registered {
             Ok(fd) => fd,
             Err(e) => {
                 tracing::warn!(error = %e, "failed to register eBPF log fd; debug logs disabled");

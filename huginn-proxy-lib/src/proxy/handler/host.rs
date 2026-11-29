@@ -101,8 +101,10 @@ pub fn https_redirect_location(
 #[doc(hidden)]
 pub fn strip_host_port(host: &str) -> &str {
     if host.starts_with('[') {
-        // IPv6: strip leading '[' and everything from ']' onward.
-        host.find(']').map_or(host, |end| &host[1..end])
+        // IPv6: "[::1]:8080" → "::1". Without a closing ']', return the host unchanged.
+        host.split_once(']')
+            .and_then(|(inside, _)| inside.strip_prefix('['))
+            .unwrap_or(host)
     } else {
         host.split_once(':').map_or(host, |(h, _)| h)
     }

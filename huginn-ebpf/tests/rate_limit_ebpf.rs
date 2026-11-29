@@ -29,13 +29,14 @@ const CONNECTIONS: u32 = 10;
 
 /// Pin to one CPU. The sketch is per-CPU, so keeping every SYN on the same CPU makes the counts
 /// deterministic instead of split across cores.
+#[allow(unsafe_code)]
 fn pin_to_cpu0() -> bool {
     // SAFETY: libc affinity call on a zeroed, correctly sized set.
     unsafe {
         let mut set: libc::cpu_set_t = std::mem::zeroed();
         libc::CPU_ZERO(&mut set);
         libc::CPU_SET(0, &mut set);
-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) == 0
+        libc::sched_setaffinity(0, size_of::<libc::cpu_set_t>(), &set) == 0
     }
 }
 

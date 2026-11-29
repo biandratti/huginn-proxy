@@ -247,11 +247,10 @@ impl ServerCryptoMap {
 
         // Wildcard: strip the leftmost label. `*.example.com` matches `a.example.com`
         // but NOT `a.b.example.com`.
-        if let Some(dot) = sni.find('.') {
-            let base = &sni[dot.saturating_add(1)..];
-            if let Some(crypto) = self.wildcard.get(base) {
-                return Some(crypto.clone());
-            }
+        if let Some((_, base)) = sni.split_once('.')
+            && let Some(crypto) = self.wildcard.get(base)
+        {
+            return Some(crypto.clone());
         }
 
         if self.sni_strict {

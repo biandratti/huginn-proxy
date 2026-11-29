@@ -127,7 +127,7 @@ pub async fn handle_proxy_request(
     upstream: &UpstreamGateway,
     connection_sni: Option<&str>,
     listen: RuntimeListen,
-) -> HttpResult<hyper::Response<RespBody>> {
+) -> HttpResult<Response<RespBody>> {
     let start = Instant::now();
     let method = req.method().to_string();
     let protocol = format!("{:?}", req.version());

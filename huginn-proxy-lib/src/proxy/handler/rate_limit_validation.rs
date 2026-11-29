@@ -18,7 +18,7 @@ use crate::utils::http::{RespBody, json_error};
 pub fn check_rate_limit(
     rate_limit_manager: Option<&Arc<RateLimitManager>>,
     rate_limit_config: &RateLimitConfig,
-    route_match: &RouteMatch,
+    route_match: &RouteMatch<'_>,
     peer: std::net::SocketAddr,
     headers: &http::HeaderMap,
     metrics: &Metrics,
