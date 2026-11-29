@@ -57,3 +57,6 @@ harness = false
 name = "bench_proxy"
 path = "../benches/bench_proxy.rs"
 harness = false
+
+[lints]
+workspace = true

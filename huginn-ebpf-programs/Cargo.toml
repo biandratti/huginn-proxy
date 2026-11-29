@@ -20,3 +20,30 @@ aya-ebpf = "0.3.0"
 aya-log-ebpf = "0.3.0"
 huginn-ebpf-common = { path = "../huginn-ebpf-common" }
 huginn-ebpf-rate-limit = { path = "../huginn-ebpf-rate-limit" }
+
+# Standalone workspace (nightly + bpfel), so it cannot inherit the root [workspace.lints].
+# Same policy, minus what does not fit eBPF:
+# - `unsafe_code` is not set: kernel helpers, map access and `export_name` statics need `unsafe`.
+# - `unreachable_pub` is not set: in a binary crate `pub` exports nothing, so restricting it
+#   would only churn the map and program definitions.
+[lints.rust]
+elided_lifetimes_in_paths = "warn"
+unused_qualifications = "warn"
+
+[lints.clippy]
+arithmetic_side_effects = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+missing_panics_doc = "deny"
+redundant_clone = "deny"
+redundant_field_names = "deny"
+string_slice = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
+unused_self = "warn"
+wildcard_imports = "warn"
+
+[lints.cargo]
+unused_dependencies = "deny"

@@ -7,16 +7,16 @@
 
 use std::path::PathBuf;
 
-pub type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+pub(crate) type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
 /// Install the aws-lc-rs default crypto provider once (idempotent across tests).
-pub fn ensure_crypto_provider() {
+pub(crate) fn ensure_crypto_provider() {
     let _ = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
 /// A self-signed server pair plus a stand-in client-CA bundle, under a temp dir kept
 /// alive by `_dir`.
-pub struct CertFixture {
+pub(crate) struct CertFixture {
     _dir: tempfile::TempDir,
     pub cert: PathBuf,
     pub key: PathBuf,
@@ -27,7 +27,7 @@ impl CertFixture {
     /// Write `server.crt`/`server.key` for `san`, plus a separate self-signed
     /// `client-ca.crt`: loading a client-CA bundle only parses it into anchors, it does
     /// not check that the certificate is a CA.
-    pub fn new(san: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+    pub(crate) fn new(san: &str) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         ensure_crypto_provider();
         let dir = tempfile::tempdir()?;
         let cert = dir.path().join("server.crt");

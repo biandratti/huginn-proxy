@@ -21,3 +21,6 @@ aya = ["dep:aya"]
 aya = { workspace = true, optional = true }
 
 [dev-dependencies]
+
+[lints]
+workspace = true

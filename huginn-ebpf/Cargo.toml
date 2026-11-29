@@ -20,3 +20,6 @@ tracing.workspace = true
 [dev-dependencies]
 huginn-ebpf-common = { workspace = true }
 libc.workspace = true
+
+[lints]
+workspace = true
