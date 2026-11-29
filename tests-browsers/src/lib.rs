@@ -1,5 +1,7 @@
 //! Common utilities for browser integration tests
 
+#![forbid(unsafe_code)]
+
 use std::collections::HashMap;
 use thirtyfour::prelude::*;
 
@@ -115,11 +117,14 @@ pub async fn verify_chrome_version(driver: &WebDriver) -> Result<(), Box<dyn std
         let version_start = chrome_start
             .checked_add(7)
             .ok_or("User-Agent parsing: position overflow")?;
-        if let Some(version_end) = user_agent[version_start..].find(' ') {
+        // `Chrome/` is ASCII, so `version_start` is always a char boundary; `get` cannot fail here.
+        let rest = user_agent.get(version_start..).unwrap_or_default();
+        if let Some(version_end) = rest.find(' ') {
             let end_pos = version_start
                 .checked_add(version_end)
                 .ok_or("User-Agent parsing: end position overflow")?;
-            println!("Chrome version detected: {}", &user_agent[version_start..end_pos]);
+            let version = user_agent.get(version_start..end_pos).unwrap_or_default();
+            println!("Chrome version detected: {version}");
         }
     }
 
@@ -137,7 +142,8 @@ pub async fn verify_firefox_version(driver: &WebDriver) -> Result<(), Box<dyn st
             .checked_add(8)
             .ok_or("User-Agent parsing: position overflow")?;
         // Firefox UA ends at end-of-string, not a space
-        let version = user_agent[version_start..].trim();
+        // `Firefox/` is ASCII, so `version_start` is always a char boundary; `get` cannot fail here.
+        let version = user_agent.get(version_start..).unwrap_or_default().trim();
         if version != FIREFOX_FINGERPRINTS.version {
             return Err(format!(
                 "Firefox version mismatch! Expected: {}, Got: {}. \

@@ -4,9 +4,10 @@ mod packet;
 
 use aya_ebpf::programs::XdpContext;
 use aya_log_ebpf::{debug, warn};
-use core::mem;
 
-use huginn_ebpf_common::constants::*;
+use huginn_ebpf_common::constants::{
+    ETH_P_8021AD, ETH_P_8021Q, ETH_P_IPV4, ETH_P_IPV6, IP_MF, IP_OFFSET, IPPROTO_TCP,
+};
 use huginn_ebpf_common::headers::{EthHdr, Ip4Hdr, Ip6Hdr, TcpHdr, VlanHdr};
 use packet::ptr_at;
 
@@ -20,7 +21,7 @@ pub fn try_xdp_syn(ctx: &XdpContext) {
     let Some(eth) = (unsafe { ptr_at::<EthHdr>(ctx, offset) }) else {
         return;
     };
-    offset = offset.saturating_add(mem::size_of::<EthHdr>());
+    offset = offset.saturating_add(size_of::<EthHdr>());
 
     let mut eth_type = unsafe { (*eth).h_proto };
 
@@ -28,14 +29,14 @@ pub fn try_xdp_syn(ctx: &XdpContext) {
         let Some(vlan) = (unsafe { ptr_at::<VlanHdr>(ctx, offset) }) else {
             return;
         };
-        offset = offset.saturating_add(mem::size_of::<VlanHdr>());
+        offset = offset.saturating_add(size_of::<VlanHdr>());
         eth_type = unsafe { (*vlan).encapsulated_proto };
     }
     if eth_type == ETH_P_8021Q || eth_type == ETH_P_8021AD {
         let Some(vlan) = (unsafe { ptr_at::<VlanHdr>(ctx, offset) }) else {
             return;
         };
-        offset = offset.saturating_add(mem::size_of::<VlanHdr>());
+        offset = offset.saturating_add(size_of::<VlanHdr>());
         eth_type = unsafe { (*vlan).encapsulated_proto };
     }
 
@@ -55,10 +56,10 @@ fn handle_ipv4(ctx: &XdpContext, mut offset: usize) {
     };
 
     let ip_hdr_len = unsafe { usize::from((*ip).ihl()).saturating_mul(4) };
-    if ip_hdr_len < mem::size_of::<Ip4Hdr>() {
+    if ip_hdr_len < size_of::<Ip4Hdr>() {
         return;
     }
-    offset = offset.saturating_add(mem::size_of::<Ip4Hdr>());
+    offset = offset.saturating_add(size_of::<Ip4Hdr>());
 
     let frag_off = unsafe { (*ip).frag_off };
     if frag_off & (IP_MF | IP_OFFSET) != 0 {
@@ -74,7 +75,7 @@ fn handle_ipv4(ctx: &XdpContext, mut offset: usize) {
         return;
     }
 
-    offset = offset.saturating_add(ip_hdr_len.saturating_sub(mem::size_of::<Ip4Hdr>()));
+    offset = offset.saturating_add(ip_hdr_len.saturating_sub(size_of::<Ip4Hdr>()));
 
     // SAFETY: ptr_at checked bounds.
     let Some(tcp) = (unsafe { ptr_at::<TcpHdr>(ctx, offset) }) else {
@@ -82,7 +83,7 @@ fn handle_ipv4(ctx: &XdpContext, mut offset: usize) {
     };
 
     let tcp_hdr_len = unsafe { usize::from((*tcp).doff()).saturating_mul(4) };
-    if tcp_hdr_len < mem::size_of::<TcpHdr>() {
+    if tcp_hdr_len < size_of::<TcpHdr>() {
         tcp_syn::increment_syn_malformed_v4();
         return;
     }
@@ -129,7 +130,7 @@ fn handle_ipv6(ctx: &XdpContext, mut offset: usize) {
     let Some(ip6) = (unsafe { ptr_at::<Ip6Hdr>(ctx, offset) }) else {
         return;
     };
-    offset = offset.saturating_add(mem::size_of::<Ip6Hdr>());
+    offset = offset.saturating_add(size_of::<Ip6Hdr>());
 
     if unsafe { (*ip6).nexthdr } != IPPROTO_TCP {
         return;
@@ -150,7 +151,7 @@ fn handle_ipv6(ctx: &XdpContext, mut offset: usize) {
     };
 
     let tcp_hdr_len = unsafe { usize::from((*tcp).doff()).saturating_mul(4) };
-    if tcp_hdr_len < mem::size_of::<TcpHdr>() {
+    if tcp_hdr_len < size_of::<TcpHdr>() {
         tcp_syn::increment_syn_malformed_v6();
         return;
     }

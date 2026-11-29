@@ -27,7 +27,7 @@ const FIXED_LEN: usize = 16;
 pub(super) const V2_MAX_ADDR_LEN: usize = 2048;
 
 /// Map a `ppp` v2 header to a [`ProxySource`].
-fn source_from_v2(header: &ppp::v2::Header) -> ProxySource {
+fn source_from_v2(header: &ppp::v2::Header<'_>) -> ProxySource {
     // LOCAL: the emitter provides no client address (e.g. its own health checks).
     if header.command == ppp::v2::Command::Local {
         return ProxySource::Local;

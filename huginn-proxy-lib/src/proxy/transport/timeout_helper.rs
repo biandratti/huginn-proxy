@@ -12,7 +12,7 @@ use std::pin::Pin;
 use tracing::{debug, warn};
 
 /// HTTP connection future that can emit GOAWAY / `Connection: close`.
-pub trait GracefulShutdown {
+pub(super) trait GracefulShutdown {
     fn graceful_shutdown(self: Pin<&mut Self>);
 }
 
@@ -30,7 +30,7 @@ where
     }
 }
 
-pub async fn serve_with_timeout<C, Err>(
+pub(super) async fn serve_with_timeout<C, Err>(
     mut serve_fut: Pin<Box<C>>,
     timeout_duration: tokio::time::Duration,
     mut shutdown_rx: ShutdownWatch,

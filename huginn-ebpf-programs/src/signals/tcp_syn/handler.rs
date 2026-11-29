@@ -4,7 +4,6 @@ use super::maps::{
     read_and_increment_syn_counter, tcp_syn_map_v4, tcp_syn_map_v6,
 };
 use aya_ebpf::programs::XdpContext;
-use core::mem;
 use huginn_ebpf_common::constants::TCPOPT_MAXLEN;
 use huginn_ebpf_common::headers::{Ip4Hdr, Ip6Hdr, TcpHdr};
 use huginn_ebpf_common::quirk_bits::{
@@ -25,7 +24,7 @@ pub enum TcpSynError {
 fn declared_optlen(tcp: &TcpHdr) -> usize {
     usize::from(tcp.doff())
         .saturating_mul(4)
-        .saturating_sub(mem::size_of::<TcpHdr>())
+        .saturating_sub(size_of::<TcpHdr>())
         .min(TCPOPT_MAXLEN)
 }
 
@@ -40,7 +39,7 @@ pub fn handle_tcp_syn_v4(
     // SAFETY: tcp is valid packet memory; options start immediately after the header.
     let declared_optlen = declared_optlen(tcp);
 
-    let opts_ptr = unsafe { (tcp as *const TcpHdr as *const u8).add(mem::size_of::<TcpHdr>()) };
+    let opts_ptr = unsafe { (tcp as *const TcpHdr as *const u8).add(size_of::<TcpHdr>()) };
     let data_end = ctx.data_end();
     let mut options = [0u8; 40];
     let mut actual_copied: usize = 0;
@@ -84,7 +83,7 @@ pub fn finish_tcp_syn_v4(
         optlen,
         ip_tos: ip.tos,
         ip_ttl: ip.ttl,
-        ip_olen: ip_hdr_len.saturating_sub(mem::size_of::<Ip4Hdr>()) as u8,
+        ip_olen: ip_hdr_len.saturating_sub(size_of::<Ip4Hdr>()) as u8,
         options,
         quirks,
         tick,
@@ -103,7 +102,7 @@ pub fn finish_tcp_syn_v4(
 pub fn handle_tcp_syn_v6(ctx: &XdpContext, ip6: &Ip6Hdr, tcp: &TcpHdr) -> Result<(), TcpSynError> {
     let declared_optlen = declared_optlen(tcp);
 
-    let opts_ptr = unsafe { (tcp as *const TcpHdr as *const u8).add(mem::size_of::<TcpHdr>()) };
+    let opts_ptr = unsafe { (tcp as *const TcpHdr as *const u8).add(size_of::<TcpHdr>()) };
     let data_end = ctx.data_end();
     let mut options = [0u8; 40];
     let mut actual_copied: usize = 0;

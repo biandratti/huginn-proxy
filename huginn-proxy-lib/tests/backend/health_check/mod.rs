@@ -1,5 +1,5 @@
 mod check_http;
 mod counter_and_tcp_probe;
-pub mod health;
-pub mod registry;
+pub(crate) mod health;
+pub(crate) mod registry;
 mod supervisor;

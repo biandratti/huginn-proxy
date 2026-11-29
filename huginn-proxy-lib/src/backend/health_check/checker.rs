@@ -116,7 +116,7 @@ fn collect_wanted_checks(backends: &[Backend]) -> HashMap<String, HealthCheckCon
     out
 }
 
-pub async fn run_health_checker(
+pub(super) async fn run_health_checker(
     address: String,
     health: Arc<UpstreamHealth>,
     config: HealthCheckConfig,

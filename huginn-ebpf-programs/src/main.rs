@@ -38,6 +38,6 @@ const _: () = assert!(huginn_ebpf_common::str_eq(
 ));
 
 #[panic_handler]
-fn panic(_info: &core::panic::PanicInfo) -> ! {
+fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
     loop {}
 }

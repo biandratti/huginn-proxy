@@ -18,7 +18,7 @@ pub const V1_PREFIX: [u8; 6] = *b"PROXY ";
 pub(super) const V1_MAX_LENGTH: usize = 107;
 
 /// Map a `ppp` v1 header to a [`ProxySource`] (`UNKNOWN` → [`ProxySource::Local`]).
-fn source_from_v1(header: &ppp::v1::Header) -> ProxySource {
+fn source_from_v1(header: &ppp::v1::Header<'_>) -> ProxySource {
     match header.addresses {
         ppp::v1::Addresses::Tcp4(ref a) => {
             ProxySource::Client(SocketAddr::new(IpAddr::V4(a.source_address), a.source_port))

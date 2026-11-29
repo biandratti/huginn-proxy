@@ -24,3 +24,6 @@ path = "tests/chrome.rs"
 [[test]]
 name = "firefox"
 path = "tests/firefox.rs"
+
+[lints]
+workspace = true

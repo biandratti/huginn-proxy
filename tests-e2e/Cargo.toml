@@ -17,3 +17,5 @@ serial_test.workspace = true
 name = "e2e"
 path = "tests/e2e.rs"
 
+[lints]
+workspace = true

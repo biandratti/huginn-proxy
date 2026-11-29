@@ -74,6 +74,31 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["fmt", "env-filter"] }
 x509-parser = "0.18.1"
 
+[workspace.lints.rust]
+# `deny`, not `forbid` (forbid can't be #[allow]ed). unsafe sites: huginn-ebpf-common (Pod), huginn-ebpf-agent (main), huginn-ebpf and huginn-proxy-lib (tests).
+unsafe_code = "deny"
+unused_qualifications = "warn"
+elided_lifetimes_in_paths = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+wildcard_imports = "warn"
+unused_self = "warn"
+string_slice = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+unreachable = "deny"
+arithmetic_side_effects = "deny"
+unwrap_used = "deny"
+todo = "deny"
+redundant_clone = "deny"
+unimplemented = "deny"
+missing_panics_doc = "deny"
+redundant_field_names = "deny"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+
 [profile.release]
 codegen-units = 1
 incremental = false

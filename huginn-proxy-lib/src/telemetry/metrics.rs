@@ -173,7 +173,7 @@ pub struct Metrics {
 impl Metrics {
     /// Create a no-op `Metrics` instance for testing.
     pub fn new_noop() -> Arc<Self> {
-        let meter = opentelemetry::global::meter("huginn-proxy-noop");
+        let meter = global::meter("huginn-proxy-noop");
         Arc::new(Self::new(meter))
     }
 

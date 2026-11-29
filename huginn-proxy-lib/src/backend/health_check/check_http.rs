@@ -10,7 +10,7 @@ use tracing::trace;
 
 use crate::config::BackendPoolConfig;
 
-pub type HttpHealthClient = Client<HttpConnector, Full<Bytes>>;
+pub(super) type HttpHealthClient = Client<HttpConnector, Full<Bytes>>;
 
 pub struct HealthCheckHttpClient {
     inner: HttpHealthClient,

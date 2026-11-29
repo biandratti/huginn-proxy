@@ -80,7 +80,7 @@ fn default_filter_drops_huginn_net_tls_events() {
 #[test]
 fn unset_rust_log_falls_through_to_the_default_filter() {
     assert!(
-        tracing_subscriber::EnvFilter::try_from_default_env().is_err(),
+        EnvFilter::try_from_default_env().is_err(),
         "the default filter is only installed when try_from_default_env fails"
     );
 }

@@ -55,15 +55,14 @@ pub fn pick_domain<'a>(domains: &'a [Domain], host: &str) -> Option<&'a Domain> 
     // 2. Wildcard: strip leftmost label and compare base domain.
     //    Skipped (not early-returned) when `host` has no dot, so labels like
     //    "localhost" still fall through to the catch-all below.
-    if let Some(dot) = host.find('.') {
-        let base = &host[dot.saturating_add(1)..];
-        if let Some(d) = domains.iter().find(|d| {
+    if let Some((_, base)) = host.split_once('.')
+        && let Some(d) = domains.iter().find(|d| {
             d.host
                 .as_deref()
                 .is_some_and(|h| h.starts_with("*.") && h.get(2..) == Some(base))
-        }) {
-            return Some(d);
-        }
+        })
+    {
+        return Some(d);
     }
     // 3. Catch-all: first host-less domain.
     domains.iter().find(|d| d.host.is_none())

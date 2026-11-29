@@ -96,13 +96,15 @@ pub fn https_redirect_location(
 /// Returns the bare hostname without port and without IPv6 brackets:
 /// - `"[::1]:8080"` → `"::1"`
 /// - `"[::1]"` → `"::1"`
+/// - `"[::1"` → `"[::1"` (no closing `]`, returned unchanged)
 /// - `"example.com:8080"` → `"example.com"`
 /// - `"127.0.0.1:8080"` → `"127.0.0.1"`
 #[doc(hidden)]
 pub fn strip_host_port(host: &str) -> &str {
     if host.starts_with('[') {
-        // IPv6: strip leading '[' and everything from ']' onward.
-        host.find(']').map_or(host, |end| &host[1..end])
+        host.split_once(']')
+            .and_then(|(inside, _)| inside.strip_prefix('['))
+            .unwrap_or(host)
     } else {
         host.split_once(':').map_or(host, |(h, _)| h)
     }

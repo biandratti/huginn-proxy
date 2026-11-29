@@ -2,10 +2,11 @@
 
 use aya_ebpf::programs::TcContext;
 use aya_log_ebpf::{debug, warn};
-use core::mem;
 
 use crate::signals::{rate_limit, tcp_syn};
-use huginn_ebpf_common::constants::*;
+use huginn_ebpf_common::constants::{
+    ETH_P_8021AD, ETH_P_8021Q, ETH_P_IPV4, ETH_P_IPV6, IP_MF, IP_OFFSET, IPPROTO_TCP, TCPOPT_MAXLEN,
+};
 use huginn_ebpf_common::headers::{EthHdr, Ip4Hdr, Ip6Hdr, TcpHdr, VlanHdr};
 
 pub fn try_tc_syn(ctx: &TcContext) {
@@ -14,7 +15,7 @@ pub fn try_tc_syn(ctx: &TcContext) {
     let Ok(eth) = ctx.load::<EthHdr>(offset) else {
         return;
     };
-    offset = offset.saturating_add(mem::size_of::<EthHdr>());
+    offset = offset.saturating_add(size_of::<EthHdr>());
 
     let mut eth_type = eth.h_proto;
 
@@ -22,14 +23,14 @@ pub fn try_tc_syn(ctx: &TcContext) {
         let Ok(vlan) = ctx.load::<VlanHdr>(offset) else {
             return;
         };
-        offset = offset.saturating_add(mem::size_of::<VlanHdr>());
+        offset = offset.saturating_add(size_of::<VlanHdr>());
         eth_type = vlan.encapsulated_proto;
     }
     if eth_type == ETH_P_8021Q || eth_type == ETH_P_8021AD {
         let Ok(vlan) = ctx.load::<VlanHdr>(offset) else {
             return;
         };
-        offset = offset.saturating_add(mem::size_of::<VlanHdr>());
+        offset = offset.saturating_add(size_of::<VlanHdr>());
         eth_type = vlan.encapsulated_proto;
     }
 
@@ -47,7 +48,7 @@ fn handle_ipv4(ctx: &TcContext, offset: usize) {
     };
 
     let ip_hdr_len = usize::from(ip.ihl()).saturating_mul(4);
-    if ip_hdr_len < mem::size_of::<Ip4Hdr>() {
+    if ip_hdr_len < size_of::<Ip4Hdr>() {
         return;
     }
 
@@ -71,7 +72,7 @@ fn handle_ipv4(ctx: &TcContext, offset: usize) {
     };
 
     let tcp_hdr_len = usize::from(tcp.doff()).saturating_mul(4);
-    if tcp_hdr_len < mem::size_of::<TcpHdr>() {
+    if tcp_hdr_len < size_of::<TcpHdr>() {
         tcp_syn::increment_syn_malformed_v4();
         return;
     }
@@ -89,7 +90,7 @@ fn handle_ipv4(ctx: &TcContext, offset: usize) {
         return;
     }
 
-    let opts_offset = tcp_offset.saturating_add(mem::size_of::<TcpHdr>());
+    let opts_offset = tcp_offset.saturating_add(size_of::<TcpHdr>());
     let (options, optlen) = load_tcp_options(ctx, opts_offset, tcp_hdr_len);
     let result = tcp_syn::finish_tcp_syn_v4(&ip, &tcp, ip_hdr_len, options, optlen);
     let lvl = tcp_syn::log_level();
@@ -126,13 +127,13 @@ fn handle_ipv6(ctx: &TcContext, offset: usize) {
         return;
     }
 
-    let tcp_offset = offset.saturating_add(mem::size_of::<Ip6Hdr>());
+    let tcp_offset = offset.saturating_add(size_of::<Ip6Hdr>());
     let Ok(tcp) = ctx.load::<TcpHdr>(tcp_offset) else {
         return;
     };
 
     let tcp_hdr_len = usize::from(tcp.doff()).saturating_mul(4);
-    if tcp_hdr_len < mem::size_of::<TcpHdr>() {
+    if tcp_hdr_len < size_of::<TcpHdr>() {
         tcp_syn::increment_syn_malformed_v6();
         return;
     }
@@ -150,7 +151,7 @@ fn handle_ipv6(ctx: &TcContext, offset: usize) {
         return;
     }
 
-    let opts_offset = tcp_offset.saturating_add(mem::size_of::<TcpHdr>());
+    let opts_offset = tcp_offset.saturating_add(size_of::<TcpHdr>());
     let (options, optlen) = load_tcp_options(ctx, opts_offset, tcp_hdr_len);
     let result = tcp_syn::finish_tcp_syn_v6(&ip6, &tcp, options, optlen);
     let lvl = tcp_syn::log_level();
@@ -175,7 +176,7 @@ fn handle_ipv6(ctx: &TcContext, offset: usize) {
 #[inline(always)]
 fn load_tcp_options(ctx: &TcContext, opts_offset: usize, tcp_hdr_len: usize) -> ([u8; 40], u8) {
     let declared_optlen = tcp_hdr_len
-        .saturating_sub(mem::size_of::<TcpHdr>())
+        .saturating_sub(size_of::<TcpHdr>())
         .min(TCPOPT_MAXLEN);
     let mut options = [0u8; 40];
     let mut copied: usize = 0;
