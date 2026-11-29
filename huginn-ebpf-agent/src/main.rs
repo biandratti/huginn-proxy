@@ -1,5 +1,7 @@
 //! eBPF agent: loads the capture program, pins maps, serves metrics.
 
+#![deny(unsafe_code)]
+
 use huginn_ebpf::{
     CaptureState, EbpfLogLevel, EbpfLogPoller, EbpfProbe, bump_capture_generation,
     new_agent_boot_id, publish_capture_draining, write_capture_state,

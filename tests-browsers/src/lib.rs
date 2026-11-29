@@ -1,5 +1,7 @@
 //! Common utilities for browser integration tests
 
+#![forbid(unsafe_code)]
+
 use std::collections::HashMap;
 use thirtyfour::prelude::*;
 
