@@ -316,7 +316,31 @@ jobs:
         run: |
           mkdir -p upload
           find release-assets -type f \( -name 'huginn-proxy-*' -o -name 'huginn-ebpf-agent-*' \) -exec cp -t upload/ {} +
-          ls -la upload/
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      - name: Install cargo-about
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-about
+
+      - name: Generate THIRD-PARTY-LICENSES.md
+        # Fails the release if any dependency license is not accepted in about.toml.
+        working-directory: src
+        run: |
+          cargo fetch --locked
+          cargo about generate about.hbs > ../upload/THIRD-PARTY-LICENSES.md
+
+      - name: List release assets
+        run: ls -la upload/
 
       - name: Create release and upload assets
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
