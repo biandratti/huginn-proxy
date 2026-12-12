@@ -1,4 +1,5 @@
-# Licenses accepted for dependencies when generating THIRD-PARTY-LICENSES.md.
+# Licenses accepted for dependencies. CI (ci.yml) fails a PR that adds a dependency under any other license,
+# and release.yml uses this file to generate THIRD-PARTY-LICENSES.md for each release.
 # Keep in sync with the [licenses] allow list and exceptions in deny.toml.
 accepted = [
     "MIT",
