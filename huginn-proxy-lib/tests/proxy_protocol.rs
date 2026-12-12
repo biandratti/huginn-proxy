@@ -25,6 +25,7 @@ use hyper_util::server::conn::auto::Builder as ConnBuilder;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::TlsConnector;
+use tokio_rustls::rustls::crypto::aws_lc_rs;
 use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 
@@ -309,7 +310,7 @@ async fn spawn_proxy_tls(
     // Install the process-level rustls CryptoProvider once.
     static CRYPTO_INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     CRYPTO_INIT.get_or_init(|| {
-        let _ = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider().install_default();
+        let _ = aws_lc_rs::default_provider().install_default();
     });
 
     // Generate a self-signed cert for "localhost".
@@ -449,9 +450,11 @@ async fn connect_tls_after_proxy_header(
     root_store
         .add(tokio_rustls::rustls::pki_types::CertificateDer::from(server_cert_der.to_vec()))?;
 
-    let client_config = ClientConfig::builder()
-        .with_root_certificates(root_store)
-        .with_no_client_auth();
+    let client_config =
+        ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+            .with_safe_default_protocol_versions()?
+            .with_root_certificates(root_store)
+            .with_no_client_auth();
 
     let connector = TlsConnector::from(Arc::new(client_config));
     let server_name = ServerName::try_from("localhost")?;
