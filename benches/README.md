@@ -98,10 +98,14 @@ matches `fingerprint_values.txt` (HPACK indices match `hpack_patched`’s static
 #### Refreshing fixtures after a dependency update
 
 ```bash
-cargo test -p huginn-proxy-lib --test capture_fixtures -- --nocapture
+HUGINN_UPDATE_FIXTURES=1 cargo test -p huginn-proxy-lib --test capture_fixtures -- --include-ignored --nocapture
 ```
 
-This re-captures real bytes from a live `reqwest` connection and writes:
+This re-captures real bytes from a live `reqwest` connection and writes the files below.
+`HUGINN_UPDATE_FIXTURES=1` is what lets `capture_tls_client_hello` write: without it, that test
+still runs on every `cargo test` but only checks that the ClientHello is captured whole and parses,
+leaving the committed fixture untouched. `--include-ignored` adds the `#[ignore]`d
+`capture_fingerprint_values`.
 
 - `benches/fixtures/clienthello_reqwest.bin` - new TLS ClientHello bytes
 - `benches/fixtures/fingerprint_values.txt` - new `EXPECTED_JA4` / `EXPECTED_AKAMAI` strings
