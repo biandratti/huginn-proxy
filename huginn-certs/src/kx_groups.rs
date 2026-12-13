@@ -24,6 +24,7 @@
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use tokio_rustls::rustls::ProtocolVersion;
 use tokio_rustls::rustls::crypto::SupportedKxGroup;
 use tokio_rustls::rustls::crypto::aws_lc_rs::kx_group;
 
@@ -83,6 +84,16 @@ impl KxGroupName {
             Self::MlKem768 => "MLKEM768",
             Self::MlKem1024 => "MLKEM1024",
         }
+    }
+
+    /// Whether rustls will negotiate this group under `version`.
+    ///
+    /// Asked of the group itself rather than derived from the name, so it cannot
+    /// drift from the check rustls applies during the handshake (every post-quantum
+    /// group is TLS 1.3-only).
+    #[must_use]
+    pub fn usable_for_version(self, version: ProtocolVersion) -> bool {
+        self.to_rustls().usable_for_version(version)
     }
 
     /// The aws-lc-rs rustls key-exchange group for this name.

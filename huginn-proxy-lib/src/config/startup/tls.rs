@@ -110,6 +110,27 @@ impl TlsOptions {
             }
         }
 
+        // Same reasoning for a non-empty `curve_preferences`: it replaces the provider's
+        // groups, and every post-quantum group is TLS 1.3-only. A list without a classical
+        // curve leaves TLS 1.2 advertised with no group to agree on, and rustls builds that
+        // config without complaint, so every 1.2 handshake would fail at runtime.
+        if !self.curve_preferences.is_empty() {
+            for version in self.resolved_versions() {
+                if !self
+                    .curve_preferences
+                    .iter()
+                    .any(|group| group.usable_for_version(version.protocol_version()))
+                {
+                    return Err(crate::error::ProxyError::Tls(format!(
+                        "TLS {} is enabled but no configured key-exchange group supports it; \
+                         add a classical curve (X25519, secp256r1, secp384r1) or exclude it \
+                         via min_version/max_version",
+                        version.as_str()
+                    )));
+                }
+            }
+        }
+
         Ok(())
     }
 

@@ -792,8 +792,8 @@ tls:
 >   (ML-KEM only, no classical component; `MLKEM1024` is the CNSA 2.0 level). Pure ML-KEM is opt-in
 >   only and few clients offer it, so keep a hybrid and a classical curve alongside it.
 > - **TLS 1.3 only:** every post-quantum group is negotiated under TLS 1.3 only. With TLS 1.2 enabled,
->   keep at least one classical curve (`X25519`, `secp256r1`, `secp384r1`) in the list, or TLS 1.2
->   handshakes have no group to agree on.
+>   the list must include at least one classical curve (`X25519`, `secp256r1`, `secp384r1`); a
+>   PQ-only list is rejected at load. For a PQ-only list, exclude 1.2 with `min_version = "1.3"`.
 > - **Order:** the list decides *which* groups are allowed, not which one wins. Among the groups both
 >   sides allow, rustls picks by its own fixed ranking (post-quantum first, then `secp384r1`, then
 >   `X25519`/`secp256r1`, ties broken by the client's order). To steer the outcome, add or remove groups.
