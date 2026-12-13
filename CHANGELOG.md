@@ -9,6 +9,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [0.2.0]
 
+### Added
+
+- **More post-quantum key-exchange groups in `curve_preferences`:** the hybrid `SECP384R1MLKEM1024` and the pure
+  ML-KEM groups `MLKEM768` and `MLKEM1024` (opt-in, TLS 1.3 only). The empty default is unchanged.
+
 ### Changed
 
 - **`X-Forwarded-For` from untrusted peers is no longer forwarded.** Unless the peer is in `security.trusted_proxies`,

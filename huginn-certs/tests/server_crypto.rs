@@ -11,17 +11,19 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use common::{CertFixture, TestResult, ensure_crypto_provider};
+use huginn_certs::kx_groups::resolve_kx_groups;
 use huginn_certs::server_crypto::build_client_root_store;
 use huginn_certs::{
-    CertEntry, CryptoFileSource, ServerCryptoMap, TlsBuildOptions, build_server_crypto,
+    CertEntry, CryptoFileSource, KxGroupName, ServerCryptoMap, TlsBuildOptions, build_server_crypto,
 };
 use rcgen::{
     BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
     KeyUsagePurpose,
 };
 use rustls_pki_types::{CertificateDer, PrivateKeyDer, ServerName};
-use tokio_rustls::rustls::crypto::aws_lc_rs;
-use tokio_rustls::rustls::{ClientConfig, RootCertStore, ServerConfig};
+use tokio_rustls::rustls::crypto::{CryptoProvider, aws_lc_rs};
+use tokio_rustls::rustls::version::TLS13;
+use tokio_rustls::rustls::{ClientConfig, NamedGroup, RootCertStore, ServerConfig};
 use tokio_rustls::{TlsAcceptor, TlsConnector};
 
 fn fixture() -> Result<CertFixture, Box<dyn std::error::Error + Send + Sync>> {
@@ -62,10 +64,7 @@ async fn build(
 #[tokio::test]
 async fn restricted_protocol_version_still_builds() -> TestResult {
     let fx = fixture()?;
-    let opts = TlsBuildOptions {
-        protocol_versions: vec![&tokio_rustls::rustls::version::TLS13],
-        ..options(true, false)
-    };
+    let opts = TlsBuildOptions { protocol_versions: vec![&TLS13], ..options(true, false) };
     let entries = vec![entry(Some("api.example.com"), &fx.cert, &fx.key)];
     let (map, report) = build(&entries, &opts, None).await?;
 
@@ -76,8 +75,6 @@ async fn restricted_protocol_version_still_builds() -> TestResult {
 
 #[tokio::test]
 async fn restricted_curve_preferences_still_build() -> TestResult {
-    use huginn_certs::kx_groups::{KxGroupName, resolve_kx_groups};
-
     let names = [KxGroupName::X25519MlKem768, KxGroupName::X25519, KxGroupName::Secp256r1];
     assert_eq!(resolve_kx_groups(&names).len(), 3, "all three typed groups map");
 
@@ -582,6 +579,107 @@ async fn mtls_config_turns_away_a_client_signed_by_another_ca() -> TestResult {
 
     let rejected = handshake(fx.mtls, client_config(&fx.server_ca, Some(identity))?).await;
     assert!(rejected.is_err(), "a certificate from an untrusted CA must be refused");
+    Ok(())
+}
+
+/// A plain `localhost` config built with exactly `curves` as `curve_preferences`, the
+/// CA a client must trust to accept it, and the temp dir keeping its files alive.
+async fn curve_restricted_server(
+    curves: Vec<KxGroupName>,
+) -> Result<
+    (tempfile::TempDir, Arc<ServerConfig>, CertificateDer<'static>),
+    Box<dyn std::error::Error + Send + Sync>,
+> {
+    ensure_crypto_provider();
+    let dir = tempfile::tempdir()?;
+    let server = signed_pair("server-ca", "localhost", ExtendedKeyUsagePurpose::ServerAuth)?;
+    let cert = dir.path().join("server.crt");
+    let key = dir.path().join("server.key");
+    std::fs::write(&cert, &server.leaf_pem)?;
+    std::fs::write(&key, &server.leaf_key_pem)?;
+
+    let opts = TlsBuildOptions { curve_preferences: curves, ..options(false, false) };
+    let (map, report) = build(&[entry(Some("localhost"), &cert, &key)], &opts, None).await?;
+    if !report.failed.is_empty() {
+        return Err("the curve-restricted config must build".into());
+    }
+    let config = map
+        .select(Some("localhost"))
+        .ok_or("the curve-restricted domain must resolve")?
+        .config;
+    Ok((dir, config, server.ca_der))
+}
+
+/// A TLS 1.3 client that offers exactly `groups`, in that order.
+fn client_offering(
+    trusted: &CertificateDer<'static>,
+    groups: &[KxGroupName],
+) -> Result<ClientConfig, Box<dyn std::error::Error + Send + Sync>> {
+    let mut roots = RootCertStore::empty();
+    roots.add(trusted.clone())?;
+    let provider =
+        CryptoProvider { kx_groups: resolve_kx_groups(groups), ..aws_lc_rs::default_provider() };
+    Ok(ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_protocol_versions(&[&TLS13])?
+        .with_root_certificates(roots)
+        .with_no_client_auth())
+}
+
+/// Run one handshake and return the key-exchange group the *server* negotiated.
+async fn negotiated_group(
+    server: Arc<ServerConfig>,
+    client: ClientConfig,
+) -> std::io::Result<NamedGroup> {
+    let (client_io, server_io) = tokio::io::duplex(16 * 1024);
+    let acceptor = TlsAcceptor::from(server);
+    let connector = TlsConnector::from(Arc::new(client));
+    let name = ServerName::try_from("localhost").map_err(std::io::Error::other)?;
+
+    let (accepted, _connected) =
+        tokio::join!(acceptor.accept(server_io), connector.connect(name, client_io));
+    accepted?
+        .get_ref()
+        .1
+        .negotiated_key_exchange_group()
+        .map(|group| group.name())
+        .ok_or_else(|| std::io::Error::other("no key-exchange group negotiated"))
+}
+
+/// Every selectable group, configured alone, builds and is the one actually negotiated
+/// on the wire — including the post-quantum hybrids and the pure ML-KEM groups.
+#[tokio::test]
+async fn every_selectable_kx_group_is_negotiated_when_configured_alone() -> TestResult {
+    for &group in KxGroupName::ALL {
+        let (_dir, server, ca) = curve_restricted_server(vec![group]).await?;
+        let got = negotiated_group(server, client_offering(&ca, &[group])?).await?;
+        assert_eq!(got, group.to_rustls().name(), "{group} must be negotiated");
+    }
+    Ok(())
+}
+
+/// An explicit `curve_preferences` list is applied exactly: a group left out of it is
+/// never negotiated, even though the provider supports it.
+#[tokio::test]
+async fn kx_group_left_out_of_curve_preferences_is_refused() -> TestResult {
+    let (_dir, server, ca) = curve_restricted_server(vec![KxGroupName::Secp384r1MlKem1024]).await?;
+
+    let refused = negotiated_group(server, client_offering(&ca, &[KxGroupName::X25519])?).await;
+    assert!(refused.is_err(), "X25519 is not configured and must not be negotiated");
+    Ok(())
+}
+
+/// Pins rustls' server-side choice: among the groups both sides allow, the server
+/// picks by rustls' fixed rank (post-quantum first), not by the order written in
+/// `curve_preferences`. If a rustls upgrade starts honouring the configured order,
+/// this fails and the `SETTINGS.md` note on ordering must be revisited.
+#[tokio::test]
+async fn server_kx_choice_follows_rustls_rank_not_configured_order() -> TestResult {
+    let (_dir, server, ca) =
+        curve_restricted_server(vec![KxGroupName::X25519, KxGroupName::X25519MlKem768]).await?;
+
+    let offered = [KxGroupName::X25519MlKem768, KxGroupName::X25519];
+    let got = negotiated_group(server, client_offering(&ca, &offered)?).await?;
+    assert_eq!(got, NamedGroup::X25519MLKEM768, "the PQ hybrid outranks X25519");
     Ok(())
 }
 
