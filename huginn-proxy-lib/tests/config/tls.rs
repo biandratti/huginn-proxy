@@ -1,4 +1,4 @@
-use huginn_certs::CipherSuiteName;
+use huginn_certs::{CipherSuiteName, KxGroupName};
 use huginn_proxy_lib::config::{ConfigParser, TlsOptions, TlsVersion, TomlParser};
 
 type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
@@ -139,6 +139,90 @@ fn accepts_tls13_only_suites_when_tls12_is_excluded() {
         ..Default::default()
     };
     assert!(options.validate().is_ok());
+}
+
+#[test]
+fn rejects_tls12_with_only_post_quantum_groups() {
+    for groups in [
+        vec![KxGroupName::X25519MlKem768],
+        vec![
+            KxGroupName::X25519MlKem768,
+            KxGroupName::Secp384r1MlKem1024,
+            KxGroupName::MlKem1024,
+        ],
+    ] {
+        let options = TlsOptions { curve_preferences: groups.clone(), ..Default::default() };
+        match options.validate() {
+            Ok(()) => panic!("TLS 1.2 enabled with only PQ groups {groups:?} must be rejected"),
+            Err(e) => {
+                let msg = e.to_string();
+                assert!(
+                    msg.contains("TLS 1.2") && msg.contains("key-exchange group"),
+                    "expected the 1.2 key-exchange error, got: {msg}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn rejects_a_tls12_only_listener_with_only_post_quantum_groups() {
+    let options = TlsOptions {
+        max_version: Some(TlsVersion::V1_2),
+        curve_preferences: vec![KxGroupName::Secp256r1MlKem768],
+        ..Default::default()
+    };
+    assert!(options.validate().is_err(), "a 1.2-only listener needs a classical curve");
+}
+
+#[test]
+fn accepts_post_quantum_groups_alongside_a_classical_curve() {
+    let options = TlsOptions {
+        curve_preferences: vec![KxGroupName::X25519MlKem768, KxGroupName::X25519],
+        ..Default::default()
+    };
+    assert!(options.validate().is_ok(), "X25519 covers TLS 1.2, the hybrid covers 1.3");
+}
+
+#[test]
+fn accepts_only_post_quantum_groups_when_tls12_is_excluded() {
+    for options in [
+        TlsOptions {
+            min_version: Some(TlsVersion::V1_3),
+            curve_preferences: vec![KxGroupName::MlKem1024],
+            ..Default::default()
+        },
+        TlsOptions {
+            versions: vec![TlsVersion::V1_3],
+            curve_preferences: vec![KxGroupName::X25519MlKem768],
+            ..Default::default()
+        },
+    ] {
+        assert!(options.validate().is_ok(), "TLS 1.3-only must accept a PQ-only list");
+    }
+}
+
+#[test]
+fn accepts_an_empty_curve_list_for_any_version_range() {
+    for options in [
+        TlsOptions::default(),
+        TlsOptions { max_version: Some(TlsVersion::V1_2), ..Default::default() },
+    ] {
+        assert!(options.validate().is_ok(), "empty keeps provider defaults, which cover 1.2");
+    }
+}
+
+#[test]
+fn a_post_quantum_only_curve_list_fails_config_validation() -> TestResult {
+    let config =
+        TomlParser.parse(&config_with_tls_options(r#"curve_preferences = ["X25519MLKEM768"]"#))?;
+    assert!(config.validate_cross_refs().is_err(), "PQ-only with TLS 1.2 must fail at load");
+
+    let config = TomlParser.parse(&config_with_tls_options(
+        "min_version = \"1.3\"\ncurve_preferences = [\"X25519MLKEM768\"]",
+    ))?;
+    config.validate_cross_refs()?;
+    Ok(())
 }
 
 #[test]

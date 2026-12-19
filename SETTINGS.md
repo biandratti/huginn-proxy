@@ -768,7 +768,7 @@ tls:
 | `min_version`       | string           | `null`           | Minimum TLS version (`"1.2"` or `"1.3"`). Applied to the TLS stack. Mutually exclusive with an explicit `versions` list. |
 | `max_version`       | string           | `null`           | Maximum TLS version (`"1.2"` or `"1.3"`). Applied to the TLS stack. Mutually exclusive with an explicit `versions` list. |
 | `cipher_suites`     | array of strings | all supported    | Ordered cipher suites, most preferred first. Restrict to tighten security posture. Applied to the TLS stack. A list replaces the defaults, so it must cover every enabled TLS version — see note below. Unknown names fail at config parse. |
-| `curve_preferences` | array of strings | `[]` (empty)     | Ordered key-exchange groups (curves), most preferred first. Applied to the TLS stack. Empty keeps the provider defaults — see note below. Valid: `"X25519MLKEM768"`, `"SECP256R1MLKEM768"`, `"X25519"`, `"secp256r1"`, `"secp384r1"`. Unknown names fail at config parse. |
+| `curve_preferences` | array of strings | `[]` (empty)     | Key-exchange groups (curves) the TLS stack may negotiate. Applied exactly: only the listed groups are offered. Empty keeps the provider defaults — see note below. Valid: `"X25519MLKEM768"`, `"SECP256R1MLKEM768"`, `"SECP384R1MLKEM1024"`, `"X25519"`, `"secp256r1"`, `"secp384r1"`, `"MLKEM768"`, `"MLKEM1024"`. Unknown names fail at config parse. |
 | `sni_strict`        | bool             | `false`          | When `true`, disable the default-cert fallback entirely (full parity with Traefik's `sniStrict`): reject (`unrecognized_name`) both a TLS connection whose SNI matches no domain cert **and** a connection that sends no SNI (IP-literal clients). When `false`, both fall back to the default cert. Production hardening against unknown-hostname / no-SNI access. |
 
 > **TLS versions are enforced.** `versions` (or `min_version`/`max_version`) restrict the versions
@@ -786,6 +786,17 @@ tls:
 > **exactly** those groups in order, so if you set one, keep a PQ hybrid first — otherwise you silently
 > drop post-quantum protection. `secp521r1` is **not** available as a key-exchange group with the
 > aws-lc-rs provider and is rejected at load.
+>
+> - **Post-quantum groups:** hybrids `X25519MLKEM768`, `SECP256R1MLKEM768`, `SECP384R1MLKEM1024`
+>   (classical curve + ML-KEM; safe even if ML-KEM were broken), and pure `MLKEM768` / `MLKEM1024`
+>   (ML-KEM only, no classical component; `MLKEM1024` is the CNSA 2.0 level). Pure ML-KEM is opt-in
+>   only and few clients offer it, so keep a hybrid and a classical curve alongside it.
+> - **TLS 1.3 only:** every post-quantum group is negotiated under TLS 1.3 only. With TLS 1.2 enabled,
+>   the list must include at least one classical curve (`X25519`, `secp256r1`, `secp384r1`); a
+>   PQ-only list is rejected at load. For a PQ-only list, exclude 1.2 with `min_version = "1.3"`.
+> - **Order:** the list decides *which* groups are allowed, not which one wins. Among the groups both
+>   sides allow, rustls picks by its own fixed ranking (post-quantum first, then `secp384r1`, then
+>   `X25519`/`secp256r1`, ties broken by the client's order). To steer the outcome, add or remove groups.
 
 > **Misdirected requests (HTTP 421)** are handled automatically and are not configurable. On a
 > coalesced HTTP/2 connection, any request whose host is served by a different certificate than
