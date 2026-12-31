@@ -12,6 +12,10 @@
 //! the familiar Traefik/Go name `curve_preferences`; this module uses the precise
 //! rustls term.
 //!
+//! Every post-quantum group (hybrid or pure ML-KEM) is TLS 1.3-only: rustls never
+//! negotiates it under TLS 1.2, so a list without a classical curve leaves TLS 1.2
+//! handshakes with no usable group.
+//!
 //! Only groups the aws-lc-rs provider actually offers are listed.
 //! `secp521r1` is **not** available as a key-exchange group and is therefore
 //! absent. [`KxGroupName`] is the single source of truth for the wire name, the
@@ -20,6 +24,7 @@
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use tokio_rustls::rustls::ProtocolVersion;
 use tokio_rustls::rustls::crypto::SupportedKxGroup;
 use tokio_rustls::rustls::crypto::aws_lc_rs::kx_group;
 
@@ -35,23 +40,35 @@ pub enum KxGroupName {
     X25519MlKem768,
     /// Post-quantum hybrid: P-256 + ML-KEM-768.
     Secp256r1MlKem768,
+    /// Post-quantum hybrid: P-384 + ML-KEM-1024 (higher security level).
+    Secp384r1MlKem1024,
     /// Curve25519.
     X25519,
     /// NIST P-256.
     Secp256r1,
     /// NIST P-384.
     Secp384r1,
+    /// Pure post-quantum ML-KEM-768 (no classical component).
+    MlKem768,
+    /// Pure post-quantum ML-KEM-1024 (no classical component; CNSA 2.0 level).
+    MlKem1024,
 }
 
 impl KxGroupName {
-    /// All selectable groups, in a sensible default preference order
-    /// (post-quantum hybrids first).
+    /// All selectable groups: post-quantum hybrids first, then classical curves,
+    /// then pure ML-KEM (no classical fallback, so last).
+    ///
+    /// Only the documented / error-message order: it is never applied on its own.
+    /// An empty `curve_preferences` uses the provider defaults, not this list.
     pub const ALL: &'static [Self] = &[
         Self::X25519MlKem768,
         Self::Secp256r1MlKem768,
+        Self::Secp384r1MlKem1024,
         Self::X25519,
         Self::Secp256r1,
         Self::Secp384r1,
+        Self::MlKem768,
+        Self::MlKem1024,
     ];
 
     /// Config / documentation wire name (e.g. `"X25519MLKEM768"`).
@@ -60,10 +77,23 @@ impl KxGroupName {
         match self {
             Self::X25519MlKem768 => "X25519MLKEM768",
             Self::Secp256r1MlKem768 => "SECP256R1MLKEM768",
+            Self::Secp384r1MlKem1024 => "SECP384R1MLKEM1024",
             Self::X25519 => "X25519",
             Self::Secp256r1 => "secp256r1",
             Self::Secp384r1 => "secp384r1",
+            Self::MlKem768 => "MLKEM768",
+            Self::MlKem1024 => "MLKEM1024",
         }
+    }
+
+    /// Whether rustls will negotiate this group under `version`.
+    ///
+    /// Asked of the group itself rather than derived from the name, so it cannot
+    /// drift from the check rustls applies during the handshake (every post-quantum
+    /// group is TLS 1.3-only).
+    #[must_use]
+    pub fn usable_for_version(self, version: ProtocolVersion) -> bool {
+        self.to_rustls().usable_for_version(version)
     }
 
     /// The aws-lc-rs rustls key-exchange group for this name.
@@ -72,9 +102,12 @@ impl KxGroupName {
         match self {
             Self::X25519MlKem768 => kx_group::X25519MLKEM768,
             Self::Secp256r1MlKem768 => kx_group::SECP256R1MLKEM768,
+            Self::Secp384r1MlKem1024 => kx_group::SECP384R1MLKEM1024,
             Self::X25519 => kx_group::X25519,
             Self::Secp256r1 => kx_group::SECP256R1,
             Self::Secp384r1 => kx_group::SECP384R1,
+            Self::MlKem768 => kx_group::MLKEM768,
+            Self::MlKem1024 => kx_group::MLKEM1024,
         }
     }
 }

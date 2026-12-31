@@ -1,16 +1,20 @@
 //! Fixture capture tests.
 //!
-//! These tests capture real protocol bytes from reqwest/rustls connections
-//! and write them to `benches/fixtures/` for use in micro benchmarks.
+//! These tests capture real protocol bytes from reqwest/rustls connections; the
+//! fixtures in `benches/fixtures/` feed the micro benchmarks and the parsing tests.
 //!
-//! Run once whenever reqwest or rustls is updated to refresh the fixtures:
+//! `capture_tls_client_hello` runs on every `cargo test`, but only checks that
+//! reqwest's ClientHello is captured whole and parses: it never touches the repo.
+//! After updating reqwest or rustls, refresh the committed fixture with:
 //!
 //! ```bash
-//! cargo test -p huginn-proxy-lib --test capture_fixtures -- --nocapture
+//! HUGINN_UPDATE_FIXTURES=1 cargo test -p huginn-proxy-lib --test capture_fixtures -- --include-ignored --nocapture
 //! ```
-
 //!
-//! Commit the resulting `.bin` files in `benches/fixtures/` so that
+//! `--include-ignored` also runs `capture_fingerprint_values` (`#[ignore]`d), which
+//! rewrites `fingerprint_values.txt`.
+//!
+//! Commit the resulting files in `benches/fixtures/` so that
 //! `bench_fingerprinting` uses deterministic, real data.
 
 use std::fs;
@@ -19,11 +23,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use arc_swap::ArcSwap;
+use huginn_net_tls::tls_process::parse_tls_client_hello;
 use huginn_proxy_lib::config::{
     Backend, Domain, FingerprintConfig, KeepAliveConfig, ListenConfig, LoggingConfig, Route,
     SecurityConfig, TelemetryConfig, TimeoutConfig,
 };
 use huginn_proxy_lib::fingerprinting::names;
+use huginn_proxy_lib::fingerprinting::tls_extractor::{ClientHelloScan, ClientHelloScanner};
 use huginn_proxy_lib::{Config, TlsConfig};
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
@@ -38,23 +44,52 @@ fn fixtures_dir() -> PathBuf {
         .join("fixtures")
 }
 
+/// Set to `1` to overwrite the committed fixtures with freshly captured bytes.
+const UPDATE_FIXTURES_ENV: &str = "HUGINN_UPDATE_FIXTURES";
+
+fn update_fixtures() -> bool {
+    std::env::var(UPDATE_FIXTURES_ENV).is_ok_and(|value| value == "1")
+}
+
 // ---------------------------------------------------------------------------
-// Strategy: start a raw TCP server, accept one connection, read the first
-// bytes - those ARE the TLS ClientHello record (before any handshake).
-// reqwest will get a connection error but we already have the bytes.
+// Strategy: start a raw TCP server, accept one connection, read until the
+// whole TLS ClientHello has arrived (it is sent before any handshake), then
+// drop the connection. reqwest gets a connection error, but we have the bytes.
+//
+// The read is driven by the proxy's own `ClientHelloScanner`, so a ClientHello
+// of any size, or one split across several records, is captured whole instead
+// of being cut at a fixed buffer size.
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn capture_tls_client_hello() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let addr = listener.local_addr()?;
 
-    // Spawn raw capture server: read up to 2KB then close
     let server = tokio::spawn(async move {
         let (mut stream, _) = listener.accept().await?;
-        let mut buf = vec![0u8; 2048];
-        let n = stream.read(&mut buf).await?;
-        buf.truncate(n);
-        Ok::<Vec<u8>, Box<dyn std::error::Error + Send + Sync>>(buf)
+        let mut scanner = ClientHelloScanner::default();
+        let mut buf = Vec::new();
+        let mut chunk = [0u8; 4096];
+        loop {
+            match scanner.scan(&buf) {
+                ClientHelloScan::Complete(hello) => {
+                    return Ok::<Vec<u8>, Box<dyn std::error::Error + Send + Sync>>(hello);
+                }
+                ClientHelloScan::Unparsable => {
+                    return Err("captured bytes are not a TLS ClientHello".into());
+                }
+                ClientHelloScan::NeedMore => {}
+            }
+            let n = stream.read(&mut chunk).await?;
+            if n == 0 {
+                return Err(format!(
+                    "connection closed after {} bytes, before the ClientHello was complete",
+                    buf.len()
+                )
+                .into());
+            }
+            buf.extend_from_slice(&chunk[..n]);
+        }
     });
 
     // Connect with reqwest - TLS handshake will fail (no TLS on the server side)
@@ -67,18 +102,21 @@ async fn capture_tls_client_hello() -> Result<(), Box<dyn std::error::Error + Se
         .send()
         .await;
 
-    let bytes = tokio::time::timeout(Duration::from_secs(3), server)
-        .await??
-        .unwrap_or_default();
+    let bytes = tokio::time::timeout(Duration::from_secs(3), server).await???;
 
-    assert!(!bytes.is_empty(), "no bytes captured from TLS ClientHello");
-
-    // Verify it starts with TLS record header (0x16 = handshake)
-    assert_eq!(
-        bytes[0], 0x16,
-        "expected TLS handshake record type 0x16, got 0x{:02x}",
-        bytes[0]
+    assert!(
+        parse_tls_client_hello(&bytes).is_ok(),
+        "captured ClientHello ({} bytes) must parse as a fingerprintable record",
+        bytes.len()
     );
+
+    if !update_fixtures() {
+        println!(
+            "Captured {} bytes; fixture left untouched (set {UPDATE_FIXTURES_ENV}=1 to refresh it)",
+            bytes.len()
+        );
+        return Ok(());
+    }
 
     let dir = fixtures_dir();
     fs::create_dir_all(&dir)?;

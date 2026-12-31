@@ -68,6 +68,32 @@ fn curve_preferences_reject_unknown_name_at_parse() {
 }
 
 #[test]
+fn curve_preferences_parse_new_pq_groups_in_the_given_order() -> Result<(), toml::de::Error> {
+    let options = toml::from_str::<TlsOptions>(
+        r#"
+        curve_preferences = ["MLKEM1024", "SECP384R1MLKEM1024", "X25519", "MLKEM768"]
+        "#,
+    )?;
+    assert_eq!(
+        options.curve_preferences,
+        vec![
+            KxGroupName::MlKem1024,
+            KxGroupName::Secp384r1MlKem1024,
+            KxGroupName::X25519,
+            KxGroupName::MlKem768,
+        ],
+        "every listed group is kept, exactly as written: nothing added, dropped or reordered"
+    );
+    let cfg = TlsConfig { options, ..Default::default() };
+    assert_eq!(
+        tls_build_options(&cfg).curve_preferences,
+        cfg.options.curve_preferences,
+        "the list reaches the cert builder unchanged"
+    );
+    Ok(())
+}
+
+#[test]
 fn curve_preferences_reject_empty_string_at_parse() {
     let result = toml::from_str::<TlsOptions>(
         r#"
@@ -166,6 +192,9 @@ fn supported_curves_include_pq_hybrid_and_exclude_secp521() {
         !supported_curves().contains(&"secp521r1"),
         "secp521r1 is not an aws-lc-rs key-exchange group and must not validate"
     );
+    for pq in ["SECP256R1MLKEM768", "SECP384R1MLKEM1024", "MLKEM768", "MLKEM1024"] {
+        assert!(supported_curves().contains(&pq), "{pq} must be selectable");
+    }
     // Consistency: the PQ hybrid validates, the dropped curve does not.
     assert!(huginn_proxy_lib::tls::is_curve_supported("X25519MLKEM768"));
     assert!(!huginn_proxy_lib::tls::is_curve_supported("secp521r1"));
