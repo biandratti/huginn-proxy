@@ -9,6 +9,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2886,7 +2887,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -2914,9 +2915,9 @@ dependencies = [
 
 [[package]]
 name = "thirtyfour"
-version = "0.38.3"
+version = "0.38.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd5b97143d859c32e767eb1f57ad64d2319358a2005d39c7d5f13a5e7568349a"
+checksum = "119e0c995cb3e1e3b433798416e019c87737f3b3b9e77706a6e655d07812cc29"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -2928,6 +2929,7 @@ dependencies = [
  "http",
  "indexmap",
  "pastey",
+ "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",
